@@ -1,0 +1,50 @@
+{
+  "1": {
+    "name": "Amit Sharma",
+    "age": 34,
+    "gender": "Male",
+    "contact": {
+      "phone": "+91-9876543210",
+      "email": "amit.sharma@example.com"
+    },
+    "address": "Delhi, India",
+    "medicalHistory": ["Diabetes", "Hypertension"],
+    "currentMedications": ["Metformin", "Amlodipine"],
+    "doctorAssigned": "Dr. R. Mehta",
+    "weightKg": 78,
+    "heightCm": 172,
+    "bmi": 26.37
+  },
+  "2": {
+    "name": "Priya Verma",
+    "age": 28,
+    "gender": "Female",
+    "contact": {
+      "phone": "+91-9123456780",
+      "email": "priya.verma@example.com"
+    },
+    "address": "Mumbai, India",
+    "medicalHistory": ["Asthma"],
+    "currentMedications": ["Salbutamol"],
+    "doctorAssigned": "Dr. S. Kulkarni",
+    "weightKg": 60,
+    "heightCm": 165,
+    "bmi": 22.04
+  },
+  "3": {
+    "name": "Ravi Kumar",
+    "age": 45,
+    "gender": "Male",
+    "contact": {
+      "phone": "+91-9988776655",
+      "email": "ravi.kumar@example.com"
+    },
+    "address": "Bangalore, India",
+    "medicalHistory": ["High Cholesterol"],
+    "currentMedications": ["Atorvastatin"],
+    "doctorAssigned": "Dr. A. Nair",
+    "weightKg": 85,
+    "heightCm": 178,
+    "bmi": 26.83
+  }
+}
