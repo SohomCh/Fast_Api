@@ -1,47 +1,177 @@
-from fastapi import FastAPI,Path,HTTPException,Query
+# Import FastAPI and related tools
+from fastapi import FastAPI, Path, HTTPException, Query
+from fastapi.responses import JSONResponse
 import json
 
-def relod():
-    with open('myenv/patients.json', 'r') as f:
-        data = json.load(f)
-    return data
+from pydantic import BaseModel, Field, computed_field
+from typing import Annotated, Literal
 
+
+# Import Pydantic for data validation
+ # Used for extra metadata like descriptions, validation rules
+
+
+# -------------------------------
+# Define Patient Model
+# -------------------------------from fastapi import FastAPI, Path, HTTPException, Query
+from fastapi.responses import JSONResponse
+import json
+
+from pydantic import BaseModel, Field, computed_field
+from typing import Annotated, Literal
+
+class Patient(BaseModel):
+    """
+    Patient model using Pydantic for validation.
+    Each patient has basic info like id, name, age, gender, height, and weight.
+    """
+    id: Annotated[str, Field(..., description="Patient_id")]
+    name: Annotated[str, Field(..., description="Patient name")]
+    city: Annotated[str, Field(..., description="City name")]
+    age: Annotated[int, Field(..., description="Age of the patient", gt=0, lt=120)]
+    gender: Annotated[Literal['Male', 'Female', "Others"], Field(..., description="Gender of the patient")]
+    heightCm: Annotated[float, Field(..., description="Height in cm", gt=0)]
+    weightKg: Annotated[float, Field(..., description="Weight in kg", gt=0)]
+
+    # Automatically compute BMI whenever patient data is created
+    @computed_field
+    @property
+    def bmi(self) -> float:
+        height_m = self.heightCm / 100  # convert cm → meters
+        bmi = self.weightKg / (height_m ** 2)  # BMI formula
+        return round(bmi, 2)
+
+    # Give health verdict based on BMI
+    @computed_field
+    @property
+    def verdict(self) -> str:
+        bmi = self.bmi
+        if bmi < 18.5:
+            return "Underweight"
+        elif 18.5 <= bmi < 24.9:
+            return "Normal weight"
+        elif 25 <= bmi < 29.9:
+            return "Overweight"
+        else:
+            return "Obesity"
+from fastapi import FastAPI, Path, HTTPException, Query
+from fastapi.responses import JSONResponse
+import json
+
+from pydantic import BaseModel, Field, computed_field
+from typing import Annotated, Literal
+
+
+# -------------------------------
+# File Handling Functions
+# -------------------------------
+def reload_data():
+    """Load patients data from JSON file."""
+    with open('myenv/patients.json', 'r') as f:
+        return json.load(f)
+
+
+def save_data(data):
+    """Save patients data back into JSON file."""
+    with open('myenv/patients.json', 'w') as f:
+        json.dump(data, f, indent=4)
+
+
+# -------------------------------
+# Initialize FastAPI App
+# -------------------------------
 app = FastAPI()
+
+
+# -------------------------------
+# API Routes
+# -------------------------------
 
 @app.get("/")
 def read_root():
+    """Root endpoint → Simple welcome message"""
     return {"message": "Welcome to Patient database"}
+
 
 @app.get("/about")
 def about():
+    """Info about the project"""
     return {"message": "Here you will get patient data"}
 
 
 @app.get("/view")
 def view():
-    data=relod()
-    return data
-http://127.0.0.1:8000/sort?sort_by=heightCm&order=asc
+    """View all patients data"""
+    return reload_data()
+
+
 @app.get("/view/{patient_id}")
-def get_patient(patient_id: str=Path(...,description="The ID of the patient to retrieve")):
-    data = relod()
+def get_patient(patient_id: str = Path(..., description="The ID of the patient to retrieve")):
+    """
+    Get details of a specific patient by ID.
+    If ID not found → return 404 error.
+    """
+    data = reload_data()
     if patient_id in data:
         return data[patient_id]
-    raise HTTPException(status_code=404,detail="Patient not found")
-
+    raise HTTPException(status_code=404, detail="Patient not found")
 
 
 @app.get("/sort")
-def sort_patients(sort_by= Query(...,description="Sort height wieght bmi"), order:str=Query("asc",description="Sorted in ascending oder")):
-    valid_fields = ["heightCm", "weightKg", "bmi"]
-    
-    if sort_by not in valid_fields:
-        raise HTTPException(status_code=400,detail=f"Invalid sort_by field. Must be one of {valid_fields}")
-    
-    if order not in ["asc", "desc"]:
-        raise HTTPException(status_code=400,detail="Invalid order. Must be 'asc' or 'desc'")
+def sort_patients(
+    sort_by: str = Query(..., description="Sort by height, weight, or bmi"),
+    order: str = Query("asc", description="Sorted in ascending or descending order"),
+):
+    """
+    Sort patients by a field (height, weight, or bmi).from fastapfrom fastapi import FastAPI, Path, HTTPException, Query
+from fastapi.responses import JSONResponse
+import json
 
-    data=relod()
-    sorted_data = dict(sorted(data.items(), key=lambda item: item[1][sort_by], reverse=(order=="desc")))
+from pydantic import BaseModel, Field, computed_field
+from typing import Annotated, Literal
+i import FastAPI, Path, HTTPException, Query
+from fastapi.responses import JSONResponse
+import json
+
+from pydantic import BaseModel, Field, computed_field
+from typing import Annotated, Literal
+
+    Default order → ascending.
+    """
+    valid_fields = ["heightCm", "weightKg", "bmi"]
+
+    # Check if sort field is valid
+    if sort_by not in valid_fields:
+        raise HTTPException(status_code=400, detail=f"Invalid sort_by field. Must be one of {valid_fields}")
+
+    # Check if order is valid
+    if order not in ["asc", "desc"]:
+        raise HTTPException(status_code=400, detail="Invalid order. Must be 'asc' or 'desc'")
+
+    data = reload_data()
+
+    # Sort dictionary of patients by chosen field
+    sorted_data = dict(
+        sorted(data.items(), key=lambda item: item[1][sort_by], reverse=(order == "desc"))
+    )
     return sorted_data
 
+
+@app.post("/create")
+def create_patient(patient: Patient):
+    """
+    Create a new patient.
+    - Check if ID already exists (return error if yes).
+    - Save new patient data in patients.json.
+    """
+    data = reload_data()
+
+    # Prevent duplicate patients with same ID
+    if patient.id in data:
+        raise HTTPException(status_code=400, detail="Patient with this ID already exists")
+
+    # Convert Pydantic model → dictionary and store
+    data[patient.id] = patient.model_dump()
+    save_data(data)
+
+    return {"message": "Patient created successfully", "patient": data[patient.id]}
