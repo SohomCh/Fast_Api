@@ -1,26 +1,4 @@
 {
-    "1": {
-        "name": "Amit Sharma",
-        "age": 34,
-        "gender": "Male",
-        "contact": {
-            "phone": "+91-9876543210",
-            "email": "amit.sharma@example.com"
-        },
-        "address": "Delhi, India",
-        "medicalHistory": [
-            "Diabetes",
-            "Hypertension"
-        ],
-        "currentMedications": [
-            "Metformin",
-            "Amlodipine"
-        ],
-        "doctorAssigned": "Dr. R. Mehta",
-        "weightKg": 78,
-        "heightCm": 172,
-        "bmi": 26.37
-    },
     "2": {
         "name": "Priya Verma",
         "age": 28,

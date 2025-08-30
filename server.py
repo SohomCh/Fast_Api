@@ -4,22 +4,12 @@ from fastapi.responses import JSONResponse
 import json
 
 from pydantic import BaseModel, Field, computed_field
-from typing import Annotated, Literal
-
-
-# Import Pydantic for data validation
- # Used for extra metadata like descriptions, validation rules
+from typing import Annotated, Literal, Optional
 
 
 # -------------------------------
 # Define Patient Model
-# -------------------------------from fastapi import FastAPI, Path, HTTPException, Query
-from fastapi.responses import JSONResponse
-import json
-
-from pydantic import BaseModel, Field, computed_field
-from typing import Annotated, Literal
-
+# -------------------------------
 class Patient(BaseModel):
     """
     Patient model using Pydantic for validation.
@@ -54,12 +44,21 @@ class Patient(BaseModel):
             return "Overweight"
         else:
             return "Obesity"
-from fastapi import FastAPI, Path, HTTPException, Query
-from fastapi.responses import JSONResponse
-import json
 
-from pydantic import BaseModel, Field, computed_field
-from typing import Annotated, Literal
+
+# -------------------------------
+# Patient Update Model
+# -------------------------------
+class PatientUpdate(BaseModel):
+    """
+    This model is used for updating patient data.
+    Fields are optional → only provided fields will be updated.
+    """
+    name: Optional[str] = None
+    city: Optional[str] = None
+    age: Optional[int] = Field(None, gt=0, lt=120)
+    heightCm: Optional[float] = Field(None, gt=0)
+    weightKg: Optional[float] = Field(None, gt=0)
 
 
 # -------------------------------
@@ -123,19 +122,7 @@ def sort_patients(
     order: str = Query("asc", description="Sorted in ascending or descending order"),
 ):
     """
-    Sort patients by a field (height, weight, or bmi).from fastapfrom fastapi import FastAPI, Path, HTTPException, Query
-from fastapi.responses import JSONResponse
-import json
-
-from pydantic import BaseModel, Field, computed_field
-from typing import Annotated, Literal
-i import FastAPI, Path, HTTPException, Query
-from fastapi.responses import JSONResponse
-import json
-
-from pydantic import BaseModel, Field, computed_field
-from typing import Annotated, Literal
-
+    Sort patients by a field (height, weight, or bmi).
     Default order → ascending.
     """
     valid_fields = ["heightCm", "weightKg", "bmi"]
@@ -175,3 +162,53 @@ def create_patient(patient: Patient):
     save_data(data)
 
     return {"message": "Patient created successfully", "patient": data[patient.id]}
+
+
+# -------------------------------
+# Update Patient
+# -------------------------------
+@app.put("/update/{patient_id}")
+def update_patient(patient_id: str, patient_update: PatientUpdate):
+    """
+    Update an existing patient.
+    - Only provided fields will be updated.
+    - If patient not found → return 404.
+    """
+    data = reload_data()
+
+    if patient_id not in data:
+        raise HTTPException(status_code=404, detail="Patient not found")
+
+    # Get existing patient data
+    existing_patient = data[patient_id]
+
+    # Apply updates (only non-null fields)
+    update_data = patient_update.model_dump(exclude_unset=True)
+    existing_patient.update(update_data)
+
+    # Save updated patient
+    data[patient_id] = existing_patient
+    save_data(data)
+
+    return {"message": "Patient updated successfully", "patient": existing_patient}
+
+
+# -------------------------------
+# Delete Patient
+# -------------------------------
+@app.delete("/delete/{patient_id}")
+def delete_patient(patient_id: str):
+    """
+    Delete a patient by ID.
+    - If patient not found → return 404.
+    """
+    data = reload_data()
+
+    if patient_id not in data:
+        raise HTTPException(status_code=404, detail="Patient not found")
+
+    # Remove patient from dictionary
+    deleted_patient = data.pop(patient_id)
+    save_data(data)
+
+    return {"message": "Patient deleted successfully", "patient": deleted_patient}
